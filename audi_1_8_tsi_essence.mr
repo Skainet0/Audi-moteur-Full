@@ -1,0 +1,138 @@
+import "engine_sim.mr"
+
+units units()
+constants constants()
+impulse_response_library ir_lib()
+
+private node wires {
+    output wire1: ignition_wire();
+    output wire2: ignition_wire();
+    output wire3: ignition_wire();
+    output wire4: ignition_wire();
+}
+
+label cycle(2 * 360 * units.deg)
+
+public node audi_2_7_v6_biturbo {
+    alias output __out: engine;
+
+    wires wires()
+
+    engine engine(
+        name: "Audi 1.8 TSI",
+        starter_torque: 120 * units.lb_ft,
+        redline: 6500 * units.rpm,
+        fuel: fuel(
+            max_turbulence_effect: 3.8,
+            burning_efficiency_randomness: 0.18,
+            max_burning_efficiency: 0.86)
+    )
+
+    crankshaft c0(
+        throw: 0.5 * 76.4 * units.mm,
+        flywheel_mass: 16 * units.lb,
+        mass: 35 * units.lb,
+        friction_torque: 7.0 * units.lb_ft,
+        moment_of_inertia: 0.16,
+        position_x: 0.0,
+        position_y: 0.0,
+        tdc: constants.pi / 2
+    )
+
+    rod_journal rj0(angle: 0.0 * units.deg)
+    rod_journal rj1(angle: 180.0 * units.deg)
+    rod_journal rj2(angle: 180.0 * units.deg)
+    rod_journal rj3(angle: 0.0 * units.deg)
+
+    c0
+        .add_rod_journal(rj0)
+        .add_rod_journal(rj1)
+        .add_rod_journal(rj2)
+        .add_rod_journal(rj3)
+
+    piston_parameters piston_params(
+        mass: 360 * units.g,
+        blowby: 0,
+        compression_height: 32.5 * units.mm,
+        wrist_pin_position: 0 * units.mm,
+        displacement: 0.0
+    )
+
+    connecting_rod_parameters cr_params(
+        mass: 270.0 * units.g,
+        moment_of_inertia: 0.00132,
+        center_of_mass: 0.0,
+        length: (202 - 0.5 * 76.4 - 32.5) * units.mm
+    )
+
+    cylinder_bank_parameters bank_params(
+        bore: 77.5 * units.mm,
+        deck_height: 202 * units.mm
+    )
+
+    intake intake(
+        plenum_volume: 3.5 * units.L,
+        plenum_cross_section_area: 7.5 * units.cm2,
+        intake_flow_rate: k_carb(400.0),
+        idle_flow_rate: k_carb(0.0),
+        idle_throttle_plate_position: 0.995
+    )
+
+    exhaust_system_parameters es_params(
+        outlet_flow_rate: k_carb(160.0),
+        primary_tube_length: 7.5 * units.inch,
+        primary_flow_rate: k_carb(80.0),
+        velocity_decay: 0.5,
+        volume: 30.0 * units.L
+    )
+
+    exhaust_system exhaust0(es_params, audio_volume: 1.0, impulse_response: ir_lib.default_0)
+
+    cylinder_bank b0(bank_params, angle: 0)
+    b0
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.08)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj0,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire1
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.08)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj1,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire2
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.08)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj2,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire3
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.08)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj3,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire4
+        )
+
+    engine
+        .add_cylinder_bank(b0)
+
+    engine.add_crankshaft(c0)
+}
+
+public node main {
+    set_engine(audi_2_7_v6_biturbo())
+    set_vehicle(vehicle())
+    set_transmission(default_transmission())
+}
+
+main()
